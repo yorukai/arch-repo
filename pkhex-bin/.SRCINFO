@@ -1,0 +1,21 @@
+pkgbase = pkhex-bin
+	pkgdesc = Pokémon core series save editor, programmed in C#.
+	pkgver = 26.08.26
+	pkgrel = 1
+	url = https://github.com/kwsch/PKHeX
+	arch = x86_64
+	license = GPL-3.0-only
+	depends = wine
+	depends = winetricks
+	conflicts = pkhex
+	conflicts = pkhex-git
+	source = PKHeX.exe
+	source = pkhex
+	source = pkhex.desktop
+	source = icon.png
+	sha256sums = 26c8dfb2f0c4b6ef60f58ff3102288492e1ea4e1c46919db8e20e702bdb8f6a9
+	sha256sums = b557d8f7302c67a77d8933e7559cacca27a3dca986f39d08c11cf0b30395c59b
+	sha256sums = 4589245bf85d3154bf4f94954f79ced1de85ab77da37a043131e4624fc72c6a2
+	sha256sums = 688456b442d51a9cdcffeb053099f23e3333e492c5b9d9266e97da7cd077b89b
+
+pkgname = pkhex-bin
