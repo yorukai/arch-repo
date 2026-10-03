@@ -100,20 +100,32 @@ if [[ ! -d "$WINE_PFX" ]]; then
 fi
 
 # ------------------------------------------------------------
-# Install .NET Desktop Runtime via Winetricks (from protontricks)
+# Install .NET Desktop Runtime 10
+#
+# Winetricks (as shipped by the "protontricks" dependency) only
+# provides verbs up to dotnetdesktop9 at the time of writing, so the
+# official Microsoft installer is downloaded and run directly instead.
+# The aka.ms link always redirects to the latest 10.0.x patch.
 # ------------------------------------------------------------
 
-DOTNET_MARKER="$WINE_PFX/drive_c/Program Files/dotnet/dotnet.exe"
+DOTNET_SHARED_DIR="$WINE_PFX/drive_c/Program Files/dotnet/shared/Microsoft.WindowsDesktop.App"
 
-if [[ ! -f "$DOTNET_MARKER" ]]; then
-    echo "Installing .NET Desktop Runtime 10 (dotnetdesktop10) via Winetricks..."
+if ! find "$DOTNET_SHARED_DIR" -mindepth 1 -maxdepth 1 -name '10.*' -print -quit 2>/dev/null | grep -q .; then
+    echo "Installing .NET Desktop Runtime 10..."
 
-    WINE="$PROTON_WINE" \
-    WINESERVER="$PROTON_WINESERVER" \
-    WINEPREFIX="$WINE_PFX" \
-        winetricks -q --force dotnetdesktop10
+    DOTNET_INSTALLER="$(mktemp --suffix=.exe)"
+    trap 'rm -f "$DOTNET_INSTALLER"' EXIT
 
-    echo "Completed installing .NET Desktop Runtime."
+    curl -fsSL \
+        -o "$DOTNET_INSTALLER" \
+        "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe"
+
+    "$PROTON_DIR" run "$DOTNET_INSTALLER" /install /quiet /norestart
+
+    rm -f "$DOTNET_INSTALLER"
+    trap - EXIT
+
+    echo "Completed installing .NET Desktop Runtime 10."
     echo
 fi
 
