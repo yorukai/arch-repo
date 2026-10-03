@@ -73,6 +73,10 @@ if [[ -z "$PROTON_DIR" ]]; then
     exit 1
 fi
 
+PROTON_ROOT="$(dirname "$PROTON_DIR")"
+PROTON_WINE="$PROTON_ROOT/files/bin/wine"
+PROTON_WINESERVER="$PROTON_ROOT/files/bin/wineserver"
+
 echo "Using Proton:"
 echo "  $PROTON_DIR"
 echo
@@ -85,6 +89,33 @@ mkdir -p "$PREFIX_DIR"
 
 export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAM_DIR"
 export STEAM_COMPAT_DATA_PATH="$PREFIX_DIR"
+
+WINE_PFX="$PREFIX_DIR/pfx"
+
+if [[ ! -d "$WINE_PFX" ]]; then
+    echo "Initializing Proton prefix..."
+    "$PROTON_DIR" run wineboot -u
+    echo "Completed initializing Proton prefix."
+    echo
+fi
+
+# ------------------------------------------------------------
+# Install .NET Desktop Runtime via Winetricks (from protontricks)
+# ------------------------------------------------------------
+
+DOTNET_MARKER="$WINE_PFX/drive_c/Program Files/dotnet/dotnet.exe"
+
+if [[ ! -f "$DOTNET_MARKER" ]]; then
+    echo "Installing .NET Desktop Runtime 10 (dotnetdesktop10) via Winetricks..."
+
+    WINE="$PROTON_WINE" \
+    WINESERVER="$PROTON_WINESERVER" \
+    WINEPREFIX="$WINE_PFX" \
+        winetricks -q --force dotnetdesktop10
+
+    echo "Completed installing .NET Desktop Runtime."
+    echo
+fi
 
 # ------------------------------------------------------------
 # Run PKHeX
@@ -100,11 +131,20 @@ case "${1-}" in
         shift 1
         exec "$PROTON_DIR" run "$@"
         ;;
+    'winetricks')
+        shift 1
+        exec env \
+            WINE="$PROTON_WINE" \
+            WINESERVER="$PROTON_WINESERVER" \
+            WINEPREFIX="$WINE_PFX" \
+            winetricks "$@"
+        ;;
     '-h'|'--help'|'help')
         echo 'Usage:'
         printf '%s [command]\t\t\tRun PKHeX (with optional command)\n' "$(basename "$0")"
         printf '%s kill [n]\t\t\tKill PKHeX (optionally with signal n)\n' "$(basename "$0")"
         printf '%s wine [command]\t\tExecute a command through Proton in the PKHeX prefix\n' "$(basename "$0")"
+        printf '%s winetricks [command]\t\tExecute a Winetricks command in the PKHeX prefix\n' "$(basename "$0")"
         printf '%s {-h --help help}\t\tDisplay this help\n' "$(basename "$0")"
         ;;
     *)

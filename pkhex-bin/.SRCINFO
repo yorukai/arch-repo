@@ -6,6 +6,7 @@ pkgbase = pkhex-bin
 	arch = x86_64
 	license = GPL-3.0-only
 	depends = proton-ge-custom-bin
+	depends = protontricks
 	conflicts = pkhex
 	conflicts = pkhex-git
 	source = PKHeX.exe
@@ -13,7 +14,7 @@ pkgbase = pkhex-bin
 	source = pkhex.desktop
 	source = icon.png
 	sha256sums = 26c8dfb2f0c4b6ef60f58ff3102288492e1ea4e1c46919db8e20e702bdb8f6a9
-	sha256sums = ad00e1efefdd79846f97881f6048bfb5dd1130306c61acac9e09086cd19f33d1
+	sha256sums = 90206a1632bdc650eaf4a681a7dc99f04e8d009fee836727345c3bf0f660ef42
 	sha256sums = 4589245bf85d3154bf4f94954f79ced1de85ab77da37a043131e4624fc72c6a2
 	sha256sums = 688456b442d51a9cdcffeb053099f23e3333e492c5b9d9266e97da7cd077b89b
 
