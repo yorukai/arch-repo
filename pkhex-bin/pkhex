@@ -1,43 +1,113 @@
 #!/bin/bash
 
-XDG_DATA_HOME="${XDG_DATA_HOME-${HOME}/.local/share}"
+set -euo pipefail
 
-export WINEDEBUG="${WINEDEBUG--all}"
-export WINEPREFIX="${WINEPREFIX-${XDG_DATA_HOME}/wineprefixes/pkhex}"
-export DOTNET_SYSTEM_GLOBALIZATION_USENLS=1
-export DOTNET_ROOT='C:\Program Files\dotnet'
+APP_NAME="pkhex"
 
-DOTNET_ROOT_UNIX="${WINEPREFIX}/drive_c/Program Files/dotnet"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_NAME"
+APP_DIR="$DATA_DIR/app"
+PREFIX_DIR="$DATA_DIR/compatdata"
 
-if [ ! -f "${DOTNET_ROOT_UNIX}/dotnet.exe" ]; then
-    echo 'Setting up the Wine prefix...'
-    winetricks -q --force dotnetdesktop10
-    echo 'Completed setting up the Wine prefix.'
+PACKAGE_APP_DIR="/usr/share/$APP_NAME"
+
+STEAM_DIR="$HOME/.steam/steam"
+
+APP_EXE="$APP_DIR/PKHeX.exe"
+
+# ------------------------------------------------------------
+# Check Steam installation
+# ------------------------------------------------------------
+
+if [[ ! -d "$STEAM_DIR" ]]; then
+    echo "Error: Steam installation not found at:"
+    echo "  $STEAM_DIR"
+    echo
+    echo "Please start Steam at least once."
+    exit 1
 fi
 
-case "$1" in
+# ------------------------------------------------------------
+# Install/update PKHeX on first launch or on package update
+# ------------------------------------------------------------
+
+if [[ ! -d "$PACKAGE_APP_DIR" ]]; then
+    echo "Error: packaged PKHeX files not found:"
+    echo "  $PACKAGE_APP_DIR"
+    exit 1
+fi
+
+if ! cmp -s "$PACKAGE_APP_DIR/PKHeX.exe" "$APP_EXE" 2>/dev/null; then
+    echo "Installing/updating PKHeX..."
+
+    mkdir -p "$APP_DIR"
+
+    cp -a "$PACKAGE_APP_DIR"/. "$APP_DIR"/
+
+    echo "PKHeX installed to:"
+    echo "  $APP_DIR"
+    echo
+fi
+
+# ------------------------------------------------------------
+# Find GE-Proton
+# ------------------------------------------------------------
+
+PROTON_DIR="$(
+    find \
+        "$STEAM_DIR/compatibilitytools.d" \
+        /usr/share/steam/compatibilitytools.d \
+        -mindepth 2 \
+        -maxdepth 2 \
+        -type f \
+        -name proton \
+        -path '*/GE-Proton*/proton' \
+        -print 2>/dev/null |
+    sort -V |
+    tail -n1
+)"
+
+if [[ -z "$PROTON_DIR" ]]; then
+    echo "Error: GE-Proton installation not found."
+    echo
+    echo "Install proton-ge-custom-bin first."
+    exit 1
+fi
+
+echo "Using Proton:"
+echo "  $PROTON_DIR"
+echo
+
+# ------------------------------------------------------------
+# Prepare Proton prefix
+# ------------------------------------------------------------
+
+mkdir -p "$PREFIX_DIR"
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAM_DIR"
+export STEAM_COMPAT_DATA_PATH="$PREFIX_DIR"
+
+# ------------------------------------------------------------
+# Run PKHeX
+# ------------------------------------------------------------
+
+cd "$APP_DIR"
+
+case "${1-}" in
     'kill')
-        wineserver -k "$2"
-        ;;
-    'winetricks')
-        shift 1
-        winetricks "$@"
+        exec "$PROTON_DIR" run wineserver -k "${2-}"
         ;;
     'wine')
         shift 1
-        wine "$@"
+        exec "$PROTON_DIR" run "$@"
         ;;
     '-h'|'--help'|'help')
         echo 'Usage:'
         printf '%s [command]\t\t\tRun PKHeX (with optional command)\n' "$(basename "$0")"
         printf '%s kill [n]\t\t\tKill PKHeX (optionally with signal n)\n' "$(basename "$0")"
-        printf '%s wine [command]\t\tExecute Wine command on the Wine prefix (winecfg, regedit, ...)\n' "$(basename "$0")"
-        printf '%s winetricks [command]\t\tExecute Winetricks command on the Wine prefix\n' "$(basename "$0")"
+        printf '%s wine [command]\t\tExecute a command through Proton in the PKHeX prefix\n' "$(basename "$0")"
         printf '%s {-h --help help}\t\tDisplay this help\n' "$(basename "$0")"
         ;;
     *)
-        cd /
-        wine /usr/share/pkhex/PKHeX.exe "$@"
-        wineserver -w
+        exec "$PROTON_DIR" run "$APP_EXE" "$@"
         ;;
 esac
