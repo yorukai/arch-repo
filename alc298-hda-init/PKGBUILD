@@ -11,9 +11,9 @@ depends=('alsa-utils')
 source=('alc298-hda-init.sh'
         'alc298-hda-init.service'
         'LICENSE')
-sha256sums=('45308e28bd4da7531219199027ceed3e3c1afb88d61243817d6f913c1105f0ee'
-            '44467bbee04f9a55d07117526f368835fdcdcadf088026a43a0c63d0c20163a6'
-            '48514bb345dc9819b16dd5084e2e1bbebe0e9c791c32af1efde1aa7cc6b3afed')
+sha256sums=('0624b93bc6b2598c692c7da6f8c06a39af49840454336022420dbb087d4a74db'
+            '2ba339acaa5d86cadb04f217178298b34a7d222482b73f6761a66c5f444a0491'
+            'f9ade0cadf9ac8a9a6a76dc3b19ccf06e0e4efb654aaf0c69ecf6785ad88068a')
 
 package() {
     install -Dm755 "${srcdir}/alc298-hda-init.sh" \

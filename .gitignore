@@ -29,3 +29,6 @@ pkg/
 # OS
 .DS_Store
 Thumbs.db
+
+# makepkg git source checkouts
+razer-blade-control-git/razer-laptop-control-rust/
