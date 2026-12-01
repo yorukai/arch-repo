@@ -156,6 +156,7 @@ case "$ACTION" in
             if git ls-remote "$AUR_URL" &>/dev/null; then
                 gum spin \
                     --spinner dot \
+                    --show-error \
                     --title "Cloning AUR repository..." \
                     -- \
                     git clone "$AUR_URL" "$AUR_DIR"
@@ -176,7 +177,13 @@ case "$ACTION" in
                 ! -name .git \
                 -exec rm -rf {} +
 
-            cp -a "$PACKAGE_DIR"/. "$AUR_DIR"/
+            # Copy only tracked/untracked-but-not-ignored files, so makepkg
+            # artifacts (src/, pkg/, *.pkg.tar.zst, git mirrors) never reach the AUR
+            (
+                cd "$PACKAGE_DIR"
+                git ls-files -z --cached --others --exclude-standard |
+                    xargs -0 cp --parents -t "$AUR_DIR"
+            )
 
             (
                 cd "$AUR_DIR"
@@ -196,6 +203,7 @@ case "$ACTION" in
 
                 gum spin \
                     --spinner dot \
+                    --show-error \
                     --title "Pushing $package to AUR..." \
                     -- \
                     git push -u origin master
