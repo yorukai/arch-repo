@@ -33,7 +33,8 @@ ACTION="$(
     gum choose \
         "Install / Update" \
         "Uninstall" \
-        "Update AUR"
+        "Update AUR" \
+        "Update Versions"
 )"
 
 case "$ACTION" in
@@ -207,6 +208,138 @@ case "$ACTION" in
                     --title "Pushing $package to AUR..." \
                     -- \
                     git push -u origin master
+            )
+        done
+        ;;
+
+    "Update Versions")
+        mapfile -t SELECTED < <(
+            gum choose \
+                --no-limit \
+                --header "Select packages to update versions for:" \
+                "${PACKAGES[@]}"
+        )
+
+        if (( ${#SELECTED[@]} == 0 )); then
+            exit 0
+        fi
+
+        for package in "${SELECTED[@]}"; do
+            PACKAGE_DIR="$REPO_DIR/$package"
+
+            gum style \
+                --border rounded \
+                --padding "0 1" \
+                "Updating version for $package"
+
+            (
+                cd "$PACKAGE_DIR"
+                
+                # Check if there's an update script first
+                if [[ -f "update-version.sh" ]]; then
+                    gum spin \
+                        --spinner dot \
+                        --title "Running custom update script..." \
+                        -- \
+                        ./update-version.sh
+                else
+                    # Robust version update approach that handles different PKGBUILD formats
+                    gum spin \
+                        --spinner dot \
+                        --title "Attempting automatic version update..." \
+                        -- \
+                        bash -c '
+                            # Function to safely extract repo name from PKGBUILD
+                            get_repo_name() {
+                                local pkgbuild_path="$1"
+                                
+                                # Try to read variables first (handles _name/_repo pattern)
+                                local repo_var=$(grep "^_repo=" "$pkgbuild_path" 2>/dev/null | cut -d"=" -f2)
+                                if [[ -n "$repo_var" ]]; then
+                                    echo "$repo_var"
+                                    return 0
+                                fi
+
+                                # Fallback: parse URL line directly
+                                local url_line=$(grep "^url=" "$pkgbuild_path" 2>/dev/null)
+                                if [[ -n "$url_line" ]]; then
+                                    # Remove quotes and extract path after github.com/
+                                    local repo_part=$(echo "$url_line" | sed "s/.*github\.com\///" | sed "s/\"//g")
+                                    # If it still contains variables, fallback to simple extraction
+                                    if [[ "$repo_part" == *"\${"* ]]; then
+                                        # Extract the base name after the final slash
+                                        echo "$repo_part" | sed "s/.*\///" | sed "s/\/.*//"
+                                    else
+                                        # Simple case - extract the repo name (but we want the last part)
+                                        echo "$repo_part" | sed "s/.*\///"
+                                    fi
+                                    return 0
+                                fi
+
+                                # If nothing works, return empty
+                                echo ""
+                            }
+                            
+                            # Get repository information
+                            REPO_USER="yorukai"
+                            REPO_NAME=$(get_repo_name "PKGBUILD")
+                            
+                            if [[ -n "$REPO_NAME" ]]; then
+                                echo "Repository: $REPO_USER/$REPO_NAME"
+                                
+                                # Fetch latest version from GitHub API
+                                LATEST=$(curl -s https://api.github.com/repos/$REPO_USER/$REPO_NAME/releases/latest 2>/dev/null | grep -o "\"tag_name\": \"v[^\"]*\"" | cut -d"\"" -f4 | sed "s/v//")
+                                
+                                if [[ -n "$LATEST" ]]; then
+                                    echo "Found version: $LATEST"
+                                    
+                                    # Update PKGBUILD with new version
+                                    sed -i "s/^pkgver=.*/pkgver=$LATEST/" PKGBUILD
+                                    echo "Updated to version $LATEST"
+                                    
+                                    # Automatically update SHA256 checksums using updpkgsums if available
+                                    if command -v updpkgsums >/dev/null 2>&1; then
+                                        echo "Updating SHA256 checksums with updpkgsums..."
+                                        if updpkgsums 2>/dev/null; then
+                                            echo "✓ SHA256 checksums updated successfully!"
+                                        else
+                                            echo "⚠️  Warning: updpkgsums failed to update checksums"
+                                            echo "   You may need to manually run: updpkgsums"
+                                        fi
+                                    else
+                                        echo "⚠️  Warning: updpkgsums not available, SHA256 checksums not updated"
+                                    fi
+                                    
+                                    # Update .SRCINFO with latest information (including checksums)
+                                    if command -v makepkg >/dev/null 2>&1; then
+                                        echo "Updating .SRCINFO file..."
+                                        if makepkg --printsrcinfo > .SRCINFO 2>/dev/null; then
+                                            echo "✓ .SRCINFO updated successfully!"
+                                        else
+                                            echo "⚠️  Warning: Could not update .SRCINFO"
+                                        fi
+                                    else
+                                        echo "⚠️  Warning: makepkg not available, .SRCINFO not updated"
+                                    fi
+                                else
+                                    echo "Could not fetch latest version from GitHub API"
+                                fi
+                            else
+                                echo "Could not extract repository information from PKGBUILD"
+                            fi
+                        '
+                fi
+                
+                # Show updated PKGBUILD contents - clean and minimal display
+                echo ""
+                echo "Updated PKGBUILD contents:"
+                echo "--------------------------"
+                # Show pkgver line
+                grep '^pkgver=' PKGBUILD
+                # Show sha256sums lines cleanly (first line with opening bracket, then all content until closing bracket)
+                echo "SHA256 checksums:"
+                awk '/sha256sums/ {found=1} found && /)/ {print; found=0; exit} found' PKGBUILD
+                echo "--------------------------"
             )
         done
         ;;

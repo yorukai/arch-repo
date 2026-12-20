@@ -3,7 +3,7 @@
 _pkgname=github-copilot-app
 
 pkgname="${_pkgname}-bin"
-pkgver=1.1.29
+pkgver=1.8.0
 pkgrel=1
 pkgdesc="GitHub Copilot Desktop App"
 arch=('x86_64')

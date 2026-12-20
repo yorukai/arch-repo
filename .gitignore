@@ -4,6 +4,7 @@
 *.pkg.tar.xz
 *.pkg.tar.gz
 *.pkg.tar.lrz
+*.tar.gz
 
 # makepkg
 src/

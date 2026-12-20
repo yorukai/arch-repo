@@ -28,7 +28,7 @@ _archive="${_repo}-${pkgver}-x86_64-linux"
 source=("${_archive}-${pkgrel}.tar.gz::${url}/releases/download/v${pkgver}/${_archive}.tar.gz"
         "${_name}.install")
 sha256sums=('f62ad10eacf3decaf43eb7bf94f07f33117142b396dfab735ed049cc533825b6'
-            'SKIP')
+            'bd7b94ef9215813338f4e0c6979bdbd3ab1d2eafe72749191eed563458229caf')
 
 package() {
     cd "${_archive}"

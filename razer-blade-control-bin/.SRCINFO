@@ -24,6 +24,6 @@ pkgbase = razer-blade-control-bin
 	source = razer-laptop-control-rust-1.3.0-x86_64-linux-1.tar.gz::https://github.com/yorukai/razer-laptop-control-rust/releases/download/v1.3.0/razer-laptop-control-rust-1.3.0-x86_64-linux.tar.gz
 	source = razer-blade-control.install
 	sha256sums = f62ad10eacf3decaf43eb7bf94f07f33117142b396dfab735ed049cc533825b6
-	sha256sums = SKIP
+	sha256sums = bd7b94ef9215813338f4e0c6979bdbd3ab1d2eafe72749191eed563458229caf
 
 pkgname = razer-blade-control-bin
